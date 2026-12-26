@@ -1,4 +1,4 @@
-import { getInvoice, getOrderByNumber, getOrderHistory, getOrderItems, getOrderPayments } from "@/lib/data/orders";
+import { getInvoice, getOrderByNumber, getOrderHistory, getOrderItems } from "@/lib/data/orders";
 import { currentUser } from "@/lib/server/session";
 import { handleError, jsonError, jsonOk } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
@@ -13,11 +13,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderNu
     return jsonOk({
       orderNumber: order.order_number,
       status: order.status,
-      paymentStatus: order.payment_status,
       total: order.grand_total,
       items: getOrderItems(order.id),
       history: getOrderHistory(order.id),
-      payments: getOrderPayments(order.id).map((p) => ({ reference: p.provider_reference, status: p.status, amount: p.amount })),
       invoice: getInvoice(order.id)?.invoice_number ?? null,
     });
   } catch (e) {

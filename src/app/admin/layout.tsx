@@ -9,7 +9,7 @@ const NAV: { href: string; label: string; perm: string }[] = [
   { href: "/admin/commandes", label: "Commandes", perm: "orders.view" },
   { href: "/admin/stock", label: "Stock", perm: "stock.manage" },
   { href: "/admin/cms", label: "Contenus", perm: "cms.edit" },
-  { href: "/admin/livraison", label: "Livraison & paiements", perm: "delivery.manage" },
+  { href: "/admin/livraison", label: "Livraison", perm: "delivery.manage" },
   { href: "/admin/rapports", label: "Rapports", perm: "reports.view" },
   { href: "/admin/utilisateurs", label: "Utilisateurs", perm: "users.manage" },
   { href: "/admin/audit", label: "Journal", perm: "audit.view" },

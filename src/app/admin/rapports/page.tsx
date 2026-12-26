@@ -11,7 +11,7 @@ export default async function AdminRapports({ searchParams }: { searchParams: Pr
   const top = topProducts(20);
   return (
     <div className="space-y-8">
-      <Section title="Rapports" subtitle="Chiffres sur 30 jours. Les annulations et remboursements sont inclus.">
+      <Section title="Rapports" subtitle="Chiffres sur 30 jours. Les commandes annulées sont exclues.">
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><p className="text-sm text-ink-500">Chiffre d'affaires</p><p className="text-2xl font-bold">{formatXof(k.last30Days.revenueXof)}</p></Card>
           <Card><p className="text-sm text-ink-500">Commandes</p><p className="text-2xl font-bold">{k.last30Days.orders}</p></Card>

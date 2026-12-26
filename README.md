@@ -1,6 +1,6 @@
 # LE MARCHÉ CHEZ MOI
 
-Plateforme e-commerce (épicerie locale et importée) pour la Côte d'Ivoire : catalogue, panier serveur, commande avec revalidation, paiement vérifié par webhook, suivi, facture, back-office par rôles, CMS, assistant d'achat « Aya » et import catalogue CSV/Excel.
+Plateforme e-commerce (épicerie locale et importée) pour la Côte d'Ivoire : catalogue, panier serveur, commande avec revalidation, suivi, facture, back-office par rôles, CMS, assistant d'achat « Aya » et import catalogue CSV/Excel.
 
 Interface en français, montants entiers en FCFA (XOF).
 
@@ -36,7 +36,7 @@ Codes promotionnels de démonstration : `BIENVENUE10` (-10 % dès 10 000 FCFA), 
 | `npm run typecheck` | `tsc --noEmit` (TypeScript strict) |
 | `npm test` | Tests unitaires des règles métier et parcours d'intégration (base temporaire) |
 | `npm run db:migrate` | Applique les migrations SQLite |
-| `npm run db:seed` | Données de référence (48 familles, zones, paiements, CMS, produits démo) |
+| `npm run db:seed` | Données de référence (48 familles, zones, CMS, produits démo) |
 | `npm run db:setup` | `db:migrate` puis `db:seed` |
 
 ## Architecture
@@ -46,12 +46,12 @@ Monolithe modulaire Next.js 15 (App Router) + TypeScript strict + Tailwind CSS.
 ```
 src/
   app/                 pages publiques, espace client, /admin, routes API /api/v1
-  components/          composants d'interface (panier, paiement, assistant, admin)
+  components/          composants d'interface (panier, commande, assistant, admin)
   lib/
     rules/             logique pure, sans accès base : argent, unités, prix, stock,
-                       commandes, paiements, RBAC, CMS, import, sécurité, assistant
+                       commandes, RBAC, CMS, import, sécurité, assistant
     data/              accès base et orchestration (catalogue, panier, commandes,
-                       paiements, stock, livraison, CMS, import, audit, rapports)
+                       stock, livraison, CMS, import, audit, rapports)
     db/                connexion node:sqlite, migrations (schema.ts), helpers
     server/            cookies de session, requireStaff, réponses HTTP, CSRF d'origine
     seed-data.ts       données de référence idempotentes
@@ -68,10 +68,9 @@ scripts/               migrate.ts, seed.ts
 ## Règles métier clés
 
 - **Prix et stock recalculés côté serveur** à chaque devis et à chaque commande (transaction unique).
-- **Stock** : réservation à la commande ; libération à l'annulation ou à l'expiration (`PAYMENT_RESERVATION_MINUTES`, 30 min) ; sortie FEFO à l'engagement de la commande ; tous les mouvements sont tracés.
+- **Stock** : réservation à la commande ; libération à l'annulation ; sortie FEFO à l'engagement de la commande ; tous les mouvements sont tracés.
 - **Unités** : 1 L n'est jamais assimilé à 1 kg. Le prix de référence est affiché par kg, g, L, cl ou ml selon le produit.
-- **Paiement** : seul le webhook signé (HMAC-SHA256, horodatage, idempotence par identifiant d'événement) confirme un paiement. Le retour navigateur ne suffit jamais. Un paiement reçu sur une commande annulée déclenche une demande de remboursement, confirmée par une personne autorisée. Aucune donnée de carte n'est saisie ni stockée.
-- **Sandbox** : `PAYMENTS_SANDBOX_MODE=true` active le simulateur (`/paiement/simulation/[ref]`) uniquement en local et en recette.
+- **Commande** : confirmée à la validation ; facture émise immédiatement, numérotation séquentielle par année. Aucun paiement en ligne n'est proposé : aucune donnée de carte ni de moyen de paiement n'est collectée ou stockée.
 - **Factures** : émises à la confirmation, numérotation séquentielle par année, snapshot immuable.
 - **Zones** : seules les villes couvertes peuvent être activées (Abidjan active par défaut).
 - **Assistant** : aucun ajout au panier sans confirmation explicite (`/api/v1/assistant/confirm`). Les propositions expirent après 30 minutes. Il ne répond qu'à partir des données réelles du catalogue.
@@ -83,9 +82,8 @@ scripts/               migrate.ts, seed.ts
 
 Lecture publique : `health`, `categories`, `products`, `products/[slug]`, `search`, `brands`, `promotions`, `delivery/availability`, `site/pages/[slug]` (publié seulement), `site/settings/public`.
 
-Client : `auth/login|logout|register`, `me/addresses`, `me/orders/[orderNumber]`, `cart`, `cart/items`, `cart/items/[id]`, `cart/apply-coupon`, `checkout/quote` (sans réservation), `orders` (avec en-tête `Idempotency-Key`), `orders/[orderNumber]/status?phone=`, `payments/[ref]`.
+Client : `auth/login|logout|register`, `me/addresses`, `me/orders/[orderNumber]`, `cart`, `cart/items`, `cart/items/[id]`, `cart/apply-coupon`, `checkout/quote` (sans réservation), `orders` (avec en-tête `Idempotency-Key`), `orders/[orderNumber]/status?phone=`.
 
-Prestataires : `webhooks/payments/[provider]` (corps brut signé, `X-Timestamp`, `X-Signature`).
 
 Administration (permission vérifiée côté serveur) : `admin/products/import/template|validate|commit`, `admin/reports/orders`.
 
@@ -93,7 +91,7 @@ Les réponses réussies renvoient la ressource ; les erreurs renvoient `{ "error
 
 ## Variables d'environnement
 
-Voir `.env.example`. Les secrets (`SESSION_SECRET`, `PAYMENT_WEBHOOK_SECRET`) doivent être générés aléatoirement et ne jamais être committés. `SEED_DEMO_ACCOUNTS` et `PAYMENTS_SANDBOX_MODE` doivent valoir `false` en production.
+Voir `.env.example`. Le secret (`SESSION_SECRET`) doivent être générés aléatoirement et ne jamais être committés. `SEED_DEMO_ACCOUNTS` doit valoir `false` en production.
 
 ## Tests
 
@@ -101,4 +99,4 @@ Voir `.env.example`. Les secrets (`SESSION_SECRET`, `PAYMENT_WEBHOOK_SECRET`) do
 npm test
 ```
 
-Les tests d'intégration créent une base temporaire dans le dossier système et couvrent le parcours complet : catalogue, panier, devis, commande, paiement, webhook, assistant, import et CMS.
+Les tests d'intégration créent une base temporaire dans le dossier système et couvrent le parcours complet : catalogue, panier, devis, commande, annulation, assistant, import et CMS.

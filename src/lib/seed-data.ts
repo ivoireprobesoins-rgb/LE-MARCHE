@@ -114,7 +114,7 @@ const CMS_PAGES: { slug: string; title: string; text: string }[] = [
   {
     slug: "faq",
     title: "Questions fréquentes",
-    text: "Q: Comment passer commande ?\nR: Ajoutez des produits au panier, puis validez avec votre adresse et un créneau disponible.\nQ: Quels moyens de paiement ?\nR: Les moyens affichés au moment de la commande sont ceux réellement activés pour votre zone.\nQ: Comment suivre ma commande ?\nR: Depuis la page Suivi de commande avec votre numéro et votre téléphone, ou depuis votre compte.",
+    text: "Q: Comment passer commande ?\nR: Ajoutez des produits au panier, puis validez avec votre adresse et un créneau disponible.\nQ: Comment suivre ma commande ?\nR: Depuis la page Suivi de commande avec votre numéro et votre téléphone, ou depuis votre compte.",
   },
   {
     slug: "contact",
@@ -129,7 +129,7 @@ const CMS_PAGES: { slug: string; title: string; text: string }[] = [
   {
     slug: "cgv",
     title: "Conditions générales de vente",
-    text: "## Texte provisoire\nCe document est un modèle provisoire. Il doit être validé juridiquement avant mise en ligne.\n\n- Prix exprimés en FCFA\n- Commande confirmée après paiement ou à la livraison selon le mode choisi",
+    text: "## Texte provisoire\nCe document est un modèle provisoire. Il doit être validé juridiquement avant mise en ligne.\n\n- Prix exprimés en FCFA\n- Commande confirmée dès sa validation",
   },
   {
     slug: "confidentialite",
@@ -200,24 +200,6 @@ export async function seedDatabase(_db: DatabaseSync, opts: { demoAccounts: bool
   run("INSERT INTO delivery_rate_rules (zone_id, method_id, fee_xof, free_over_xof, min_order_xof) VALUES (?, ?, 1500, 30000, 0)", abidjan, idOf("SELECT id FROM delivery_methods WHERE code = 'home'"));
   run("INSERT INTO delivery_rate_rules (zone_id, method_id, fee_xof, free_over_xof, min_order_xof) VALUES (?, ?, 0, NULL, 0)", abidjan, idOf("SELECT id FROM delivery_methods WHERE code = 'pickup'"));
 
-  // Moyens de paiement : seuls le paiement à la livraison et le sandbox sont opérationnels.
-  // Les autres restent désactivés tant que le contrat et l'API du prestataire ne sont pas en place.
-  const methods: [string, string, string, number, number][] = [
-    ["cash_on_delivery", "Paiement à la livraison", "cash", 1, 1],
-    ["sandbox_mobile_money", "Mobile money (simulation sandbox)", "sandbox", 1, 2],
-    ["orange_money", "Orange Money (contrat requis)", "orange", 0, 3],
-    ["mtn_momo", "MTN Mobile Money (contrat requis)", "mtn", 0, 4],
-    ["moov_money", "Moov Money (contrat requis)", "moov", 0, 5],
-    ["wave", "Wave (contrat requis)", "wave", 0, 6],
-    ["card", "Visa / Mastercard (contrat requis)", "card", 0, 7],
-    ["bank_transfer", "Virement bancaire (contrat requis)", "bank", 0, 8],
-  ];
-  for (const [code, label, provider, enabled, order] of methods) {
-    run(
-      "INSERT INTO payment_methods (code, label, provider, country_code, currency_code, enabled, requires_provider_webhook, sort_order) VALUES (?, ?, ?, 'CI', 'XOF', ?, ?, ?)",
-      code, label, provider, enabled, provider === "sandbox" ? 1 : 0, order,
-    );
-  }
 
   run("INSERT INTO coupons (code, label, discount_type, discount_value, min_subtotal, status) VALUES ('BIENVENUE10', '-10 % dès 10 000 FCFA', 'percent', 10, 10000, 'active')");
   run("INSERT INTO coupons (code, label, discount_type, discount_value, min_subtotal, status) VALUES ('FAMILLE1500', '-1 500 FCFA dès 20 000 FCFA', 'fixed', 1500, 20000, 'active')");

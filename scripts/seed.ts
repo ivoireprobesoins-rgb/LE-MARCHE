@@ -1,5 +1,5 @@
 /**
- * Initialise la base : migrations, rôles, catégories (48 familles du PRD), livraison, paiements,
+ * Initialise la base : migrations, rôles, catégories (48 familles du PRD), livraison,
  * contenus CMS, assistant et données de démonstration. Idempotent.
  * Usage : npm run db:setup
  */

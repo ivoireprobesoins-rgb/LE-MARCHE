@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 type Snap = {
   seller: { name: string; address: string; phone: string; email: string };
-  order: { orderNumber: string; createdAt: string; paymentMethod: string; subtotal: number; discountTotal: number; deliveryFee: number; taxTotal: number; grandTotal: number; couponCode: string | null };
+  order: { orderNumber: string; createdAt: string; subtotal: number; discountTotal: number; deliveryFee: number; taxTotal: number; grandTotal: number; couponCode: string | null };
   customer: { name: string; email: string | null; phone: string };
   lines: { name: string; variant: string; quantity: number; unitPrice: number; lineTotal: number }[];
 };

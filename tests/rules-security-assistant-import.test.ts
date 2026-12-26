@@ -30,7 +30,7 @@ test("RBAC : rôles et permissions effectives", () => {
   assert.equal(hasPermission(content, "cms.publish"), true);
   assert.equal(hasPermission(content, "stock.manage"), false);
   const accountant = permissionsForRoles(["accountant"]);
-  assert.equal(hasPermission(accountant, "refunds.manage"), false);
+  assert.equal(hasPermission(accountant, "orders.manage"), false);
   const sa = permissionsForRoles(["super_admin"]);
   assert.equal(hasPermission(sa, "roles.manage"), true);
   assert.equal(permissionsForRoles(["customer"]).size, 0);

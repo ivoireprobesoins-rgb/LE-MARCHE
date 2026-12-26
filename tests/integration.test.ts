@@ -7,8 +7,6 @@ import path from "node:path";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lmcm-it-"));
 process.env.DATABASE_PATH = path.join(dir, "test.db");
 process.env.IMPORT_DIR = path.join(dir, "imports");
-process.env.PAYMENTS_SANDBOX_MODE = "true";
-process.env.PAYMENT_WEBHOOK_SECRET = "whsec_test_integration";
 process.env.SESSION_SECRET = "test-session";
 
 type Mods = Awaited<ReturnType<typeof load>>;
@@ -22,13 +20,12 @@ async function load() {
   const checkout = await import("@/lib/data/checkout");
   const orders = await import("@/lib/data/orders");
   const inventory = await import("@/lib/data/inventory");
-  const payments = await import("@/lib/data/payments");
   const users = await import("@/lib/data/users");
   const cms = await import("@/lib/data/cms");
   const assistant = await import("@/lib/data/assistant");
   const imports = await import("@/lib/data/imports");
   const delivery = await import("@/lib/data/delivery");
-  return { db, seed, catalog, cart, checkout, orders, inventory, payments, users, cms, assistant, imports, delivery };
+  return { db, seed, catalog, cart, checkout, orders, inventory, users, cms, assistant, imports, delivery };
 }
 
 let slotCursor = 0;
@@ -37,7 +34,7 @@ const abidjanHome = () => {
   const method = m.db.one<{ id: number }>("SELECT id FROM delivery_methods WHERE code = 'home'")!.id;
   const slots = m.delivery.availableSlots(zone, method);
   const slot = slots[slotCursor++ % slots.length].id;
-  return { zoneId: zone, deliveryMethodCode: "home", paymentMethodCode: "cash_on_delivery", slotId: slot };
+  return { zoneId: zone, deliveryMethodCode: "home", slotId: slot };
 };
 const contact = { fullName: "Awa Koné", phone: "0700112233", email: "awa@example.ci" };
 const address = { recipient: "Awa Koné", phone: "0700112233", city: "Abidjan", district: "Cocody", addressLine: "Rue des Jardins, villa 4" };
@@ -83,7 +80,7 @@ test("fiche produit : prix de référence au litre et promotion", () => {
   assert.equal(v05.referencePriceXof, 3000);
 });
 
-test("panier invité → commande contre remboursement : prix recalculés, stock réservé puis sorti", () => {
+test("panier invité → commande : prix recalculés, stock réservé puis sorti", () => {
   const before = sellable("RIZ-PARF-5KG");
   const res = m.cart.addToCart({ userId: null, guestToken: null }, variantId("RIZ-PARF-5KG"), 2);
   assert.ok(res.newGuestToken);
@@ -122,7 +119,7 @@ test("panier invité → commande contre remboursement : prix recalculés, stock
   assert.equal(onHand("RIZ-PARF-5KG") >= 0, true);
   assert.throws(() => m.orders.transitionOrder(admin(), order.id, "preparing"), /Transition interdite/);
   m.orders.transitionOrder(admin(), order.id, "delivered");
-  assert.equal(m.orders.getOrderById(order.id)!.payment_status, "paid", "COD encaissé à la livraison");
+  assert.equal(m.orders.getOrderById(order.id)!.status, "delivered");
 });
 
 test("annulation : la réservation est libérée", () => {
@@ -141,47 +138,16 @@ test("stock insuffisant : refus à l'ajout au panier", () => {
   assert.throws(() => m.cart.addToCart({ userId: null, guestToken: null }, variantId("GIN-500G"), 99), /Stock insuffisant|Quantité maximale/);
 });
 
-test("paiement en ligne : confirmation uniquement par notification signée, idempotente, montant vérifié", () => {
-  const res = m.cart.addToCart({ userId: null, guestToken: null }, variantId("HPR-1L"), 2);
-  const owner = { userId: null, guestToken: res.newGuestToken! };
-  const placed = m.checkout.placeOrder(owner, {
-    checkout: { ...abidjanHome(), paymentMethodCode: "sandbox_mobile_money" },
-    contact,
-    address,
-    userId: null,
-  });
-  assert.equal(placed.status, "pending_payment");
-  assert.ok(placed.paymentRedirect?.startsWith("/paiement/simulation/sbx_"));
-  const ref = placed.paymentRedirect!.split("/").pop()!;
-  const order = m.orders.getOrderByNumber(placed.orderNumber)!;
-  assert.equal(m.orders.getOrderById(order.id)!.status, "pending_payment", "un retour navigateur ne confirme rien");
-
-  const body = JSON.stringify({ id: "evt_bad", type: "payment.succeeded", reference: ref, amount: 1, currency: "XOF" });
-  const forged = m.payments.processWebhook({ provider: "sandbox", rawBody: body, timestamp: String(Math.floor(Date.now() / 1000)), signature: "00".repeat(32) });
-  assert.equal(forged.status, 401, "signature falsifiée refusée");
-
-  const ok = m.payments.simulateSandboxOutcome(ref, "success");
-  assert.equal(ok.status, 200);
-  assert.equal(ok.outcome, "processed");
-  const paidOrder = m.orders.getOrderById(order.id)!;
-  assert.equal(paidOrder.status, "confirmed");
-  assert.equal(paidOrder.payment_status, "paid");
-  const dup = m.payments.simulateSandboxOutcome(ref, "success");
-  assert.equal(dup.status, 409, "paiement déjà traité");
-});
-
-test("paiement en échec et réservation expirée : stock libéré", () => {
+test("commande sans paiement en ligne : confirmée, facture émise, stock réservé puis libéré à l'annulation", () => {
   const res = m.cart.addToCart({ userId: null, guestToken: null }, variantId("EAU-15L"), 4);
   const owner = { userId: null, guestToken: res.newGuestToken! };
   const before = sellable("EAU-15L");
-  const placed = m.checkout.placeOrder(owner, { checkout: { ...abidjanHome(), paymentMethodCode: "sandbox_mobile_money" }, contact, address, userId: null });
+  const placed = m.checkout.placeOrder(owner, { checkout: abidjanHome(), contact, address, userId: null });
+  assert.equal(placed.status, "confirmed");
   assert.equal(sellable("EAU-15L"), before - 4);
-  const ref = placed.paymentRedirect!.split("/").pop()!;
-  const failed = m.payments.simulateSandboxOutcome(ref, "failure");
-  assert.equal(failed.outcome, "processed");
-  m.db.run("UPDATE orders SET reservation_expires_at = ? WHERE order_number = ?", "2000-01-01T00:00:00.000Z", placed.orderNumber);
-  assert.equal(m.orders.expireUnpaidOrders(), 1);
-  assert.equal(m.orders.getOrderByNumber(placed.orderNumber)!.status, "cancelled");
+  const order = m.orders.getOrderByNumber(placed.orderNumber)!;
+  assert.ok(m.orders.getInvoice(order.id), "facture émise à la confirmation");
+  m.orders.transitionOrder(admin(), order.id, "cancelled", "Test d'annulation");
   assert.equal(sellable("EAU-15L"), before);
 });
 
@@ -286,5 +252,5 @@ test("zones inactives : Korhogo refusée tant que la logistique n'est pas confir
   const korhogo = m.db.one<{ id: number }>("SELECT id FROM delivery_zones WHERE city = 'Korhogo'")!.id;
   const res = m.cart.addToCart({ userId: null, guestToken: null }, variantId("ATT-1KG"), 1);
   const owner = { userId: null, guestToken: res.newGuestToken! };
-  assert.throws(() => m.checkout.quoteCheckout(owner, { zoneId: korhogo, deliveryMethodCode: "home", paymentMethodCode: "cash_on_delivery" }), /pas disponible/);
+  assert.throws(() => m.checkout.quoteCheckout(owner, { zoneId: korhogo, deliveryMethodCode: "home" }), /pas disponible/);
 });

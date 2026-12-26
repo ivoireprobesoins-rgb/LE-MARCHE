@@ -242,18 +242,6 @@ CREATE TABLE delivery_slots (
   UNIQUE (zone_id, method_id, starts_at)
 );
 
--- ============ Paiement ============
-CREATE TABLE payment_methods (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  code TEXT NOT NULL UNIQUE,
-  label TEXT NOT NULL,
-  provider TEXT NOT NULL,
-  country_code TEXT NOT NULL DEFAULT 'CI',
-  currency_code TEXT NOT NULL DEFAULT 'XOF',
-  enabled INTEGER NOT NULL DEFAULT 0,
-  requires_provider_webhook INTEGER NOT NULL DEFAULT 0,
-  sort_order INTEGER NOT NULL DEFAULT 0
-);
 
 -- ============ Panier et commandes ============
 CREATE TABLE carts (
@@ -280,10 +268,7 @@ CREATE TABLE orders (
   customer_email TEXT,
   customer_phone TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft','pending_payment','confirmed','preparing','ready','shipped','delivered','cancelled','returned')),
-  payment_method_code TEXT NOT NULL,
-  payment_status TEXT NOT NULL DEFAULT 'unpaid'
-    CHECK (payment_status IN ('unpaid','pending','authorized','paid','failed','cancelled','refunded','partially_refunded')),
+    CHECK (status IN ('draft','confirmed','preparing','ready','shipped','delivered','cancelled','returned')),
   currency_code TEXT NOT NULL DEFAULT 'XOF',
   subtotal INTEGER NOT NULL,
   discount_total INTEGER NOT NULL DEFAULT 0,
@@ -297,7 +282,6 @@ CREATE TABLE orders (
   delivery_snapshot TEXT NOT NULL,
   address_snapshot TEXT,
   stock_committed INTEGER NOT NULL DEFAULT 0,
-  reservation_expires_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -330,39 +314,6 @@ CREATE TABLE invoices (
   invoice_number TEXT NOT NULL UNIQUE,
   snapshot_json TEXT NOT NULL,
   issued_at TEXT NOT NULL
-);
-CREATE TABLE payment_attempts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  order_id INTEGER NOT NULL REFERENCES orders(id),
-  provider TEXT NOT NULL,
-  provider_reference TEXT NOT NULL UNIQUE,
-  amount INTEGER NOT NULL,
-  currency_code TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending','authorized','paid','failed','cancelled','refunded','partially_refunded')),
-  initiated_at TEXT NOT NULL,
-  completed_at TEXT
-);
-CREATE TABLE payment_events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  payment_attempt_id INTEGER REFERENCES payment_attempts(id),
-  provider TEXT NOT NULL,
-  provider_event_id TEXT NOT NULL,
-  event_type TEXT NOT NULL,
-  payload_hash TEXT NOT NULL,
-  outcome TEXT NOT NULL,
-  received_at TEXT NOT NULL,
-  processed_at TEXT,
-  UNIQUE (provider, provider_event_id)
-);
-CREATE TABLE refunds (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  payment_attempt_id INTEGER NOT NULL REFERENCES payment_attempts(id),
-  amount INTEGER NOT NULL CHECK (amount > 0),
-  reason TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','completed','rejected')),
-  actor_id INTEGER REFERENCES users(id),
-  created_at TEXT NOT NULL
 );
 
 -- ============ Avis ============

@@ -5,13 +5,12 @@ import { formatXof } from "@/lib/rules/money";
 import { btn, input, label } from "@/components/ui";
 
 type Method = { id: number; code: string; label: string; mode: string; zoneId: number; feeXof: number; freeOverXof: number | null; minOrderXof: number };
-type Quote = { lines: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[]; quote: { subtotal: number; deliveryFee: number; discountTotal: number; taxTotal: number; grandTotal: number }; delivery: { method: string }; payment: { label: string } };
+type Quote = { lines: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[]; quote: { subtotal: number; deliveryFee: number; discountTotal: number; taxTotal: number; grandTotal: number }; delivery: { method: string } };
 type Slot = { id: number; starts_at: string; ends_at: string; remaining: number };
 
 export function CheckoutForm(props: {
   zones: { id: number; label: string }[];
   methods: Method[];
-  payments: { code: string; label: string }[];
   prefill: { fullName: string; email: string; phone: string };
   isLoggedIn: boolean;
 }) {
@@ -24,7 +23,6 @@ export function CheckoutForm(props: {
   const isPickup = method?.mode === "pickup";
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState<number | null>(null);
-  const [paymentCode, setPaymentCode] = useState(props.payments[0]?.code ?? "");
   const [coupon, setCoupon] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +36,7 @@ export function CheckoutForm(props: {
   }, [zoneId, method?.id, isHome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const payload = () => ({
-    checkout: { deliveryMethodCode: method?.code, zoneId, slotId: isHome ? slotId : null, paymentMethodCode: paymentCode, couponCode: coupon || null },
+    checkout: { deliveryMethodCode: method?.code, zoneId, slotId: isHome ? slotId : null, couponCode: coupon || null },
     contact: { fullName: contact.fullName, email: contact.email || undefined, phone: contact.phone },
     address: isPickup ? undefined : address,
   });
@@ -51,7 +49,7 @@ export function CheckoutForm(props: {
     setQuote(data);
   }
 
-  useEffect(() => { if (method) refreshQuote(); }, [zoneId, method?.code, slotId, paymentCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (method) refreshQuote(); }, [zoneId, method?.code, slotId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function place(e: React.FormEvent) {
     e.preventDefault();
@@ -62,7 +60,6 @@ export function CheckoutForm(props: {
     const data = await res.json();
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "La commande n'a pas pu être créée.");
-    if (data.paymentRedirect) return router.push(data.paymentRedirect);
     router.push(`/commande/confirmation/${data.orderNumber}`);
   }
 
@@ -118,14 +115,7 @@ export function CheckoutForm(props: {
         </fieldset>
 
         <fieldset className="space-y-3 rounded-2xl bg-white p-5 shadow-card">
-          <legend className="font-serif text-xl font-semibold">3. Paiement</legend>
-          {props.payments.map((p) => (
-            <label key={p.code} className="flex cursor-pointer items-center gap-3 rounded-xl border border-cream-300 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-              <input type="radio" name="payment" value={p.code} checked={paymentCode === p.code} onChange={() => setPaymentCode(p.code)} />
-              <span>{p.label}</span>
-            </label>
-          ))}
-          <p className="text-xs text-ink-500">Aucune donnée de carte bancaire n'est saisie sur ce site.</p>
+          <legend className="font-serif text-xl font-semibold">3. Code promotionnel</legend>
           <div>
             <label className={label} htmlFor="coupon">Code promotionnel</label>
             <div className="flex gap-2"><input id="coupon" className={input} value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} /><button type="button" className={btn.smallGhost} onClick={refreshQuote}>Appliquer</button></div>
@@ -148,7 +138,7 @@ export function CheckoutForm(props: {
         ) : <p className="text-sm text-ink-600">Calcul du total…</p>}
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <button type="submit" disabled={busy || !quote || (isHome && !slotId)} className={`${btn.primary} w-full`}>{busy ? "Validation…" : "Valider la commande"}</button>
-        <p className="text-xs text-ink-500">En validant, vous acceptez les conditions de vente. Le stock est réservé pendant la durée indiquée à l'étape de paiement.</p>
+        <p className="text-xs text-ink-500">En validant, vous acceptez les conditions de vente. Le stock est réservé dès la validation de votre commande.</p>
       </aside>
     </form>
   );

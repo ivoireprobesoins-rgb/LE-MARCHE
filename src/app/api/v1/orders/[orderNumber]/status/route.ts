@@ -18,7 +18,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderNum
       orderNumber: order.order_number,
       status: order.status,
       statusLabel: ORDER_STATUS_LABELS[order.status as OrderStatus],
-      paymentStatus: order.payment_status,
       total: order.grand_total,
       history: getOrderHistory(order.id).map((h) => ({ status: h.new_status, at: h.created_at })),
     });

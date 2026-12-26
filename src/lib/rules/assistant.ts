@@ -12,7 +12,6 @@ export type Intent =
   | "compare_products"
   | "get_order_status"
   | "explain_delivery"
-  | "explain_payment"
   | "request_add_to_cart"
   | "complaint_handoff"
   | "help";
@@ -73,8 +72,6 @@ export function parseMessage(raw: string): ParsedMessage {
     intent = "build_budget_cart";
   } else if (has(/\b(livraison|livrer|retrait|créneau|creneau|zone|delai|délai|frais de livraison)\b/)) {
     intent = "explain_delivery";
-  } else if (has(/\b(paiement|payer|wave|orange|mtn|moov|mobile money|carte|virement)\b/)) {
-    intent = "explain_payment";
   } else if (has(/\b(compar|moins cher|meilleur prix|prix au kilo|prix au kg|prix au litre)\b/)) {
     intent = "compare_products";
   } else if (has(/\b(aide|comment ca marche|comment ça marche|que peux|que pouvez)\b/)) {

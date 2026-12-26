@@ -24,11 +24,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Card><p className="text-sm text-ink-500">Annulations</p><p className="text-2xl font-bold">{k.last30Days.cancellationRate} %</p></Card>
         </div>
       </Section>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card><p className="text-sm text-ink-500">Ruptures</p><p className="text-2xl font-bold">{k.stock.outOfStock}</p></Card>
         <Card><p className="text-sm text-ink-500">Stock bas</p><p className="text-2xl font-bold">{k.stock.lowStock}</p></Card>
         <Card><p className="text-sm text-ink-500">Lots proches de la péremption (7 j)</p><p className="text-2xl font-bold">{k.stock.expiringWithin7Days}</p></Card>
-        <Card><p className="text-sm text-ink-500">Remboursements à confirmer</p><p className="text-2xl font-bold">{k.refundsPending}</p></Card>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

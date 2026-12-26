@@ -2,7 +2,6 @@
 
 export const ORDER_STATUSES = [
   "draft",
-  "pending_payment",
   "confirmed",
   "preparing",
   "ready",
@@ -15,7 +14,6 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   draft: "Brouillon",
-  pending_payment: "En attente de paiement",
   confirmed: "Confirmée",
   preparing: "En préparation",
   ready: "Prête (retrait ou remise)",
@@ -26,8 +24,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  draft: ["pending_payment", "cancelled"],
-  pending_payment: ["confirmed", "cancelled"],
+  draft: ["confirmed", "cancelled"],
   confirmed: ["preparing", "cancelled"],
   preparing: ["ready", "cancelled"],
   ready: ["shipped", "delivered", "cancelled"],
@@ -83,5 +80,3 @@ export function formatInvoiceNumber(year: number, sequence: number): string {
   return `FAC-${year}-${String(sequence).padStart(6, "0")}`;
 }
 
-/** Délai de réservation pour une commande en attente de paiement. */
-export const PAYMENT_RESERVATION_MINUTES = 30;

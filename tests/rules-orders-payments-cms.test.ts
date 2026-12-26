@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canTransition, assertTransition, InvalidTransitionError, formatOrderNumber, ORDER_NUMBER_PATTERN, commitsStock, releasesStock, formatInvoiceNumber } from "@/lib/rules/orders";
-import { signWebhook, verifyWebhookSignature, mapEventToStatus, checkAmountAndCurrency, canMoveAttempt, payloadHash } from "@/lib/rules/payments";
 import { validateBlocks, parseEditorText, blocksToEditorText, isSafeHref } from "@/lib/rules/cms";
 
 test("commandes : transitions autorisées uniquement", () => {
-  assert.equal(canTransition("pending_payment", "confirmed"), true);
+  assert.equal(canTransition("draft", "confirmed"), true);
   assert.equal(canTransition("confirmed", "delivered"), false);
   assert.equal(canTransition("delivered", "cancelled"), false);
   assert.throws(() => assertTransition("cancelled", "preparing"), InvalidTransitionError);
@@ -21,32 +20,6 @@ test("numéros de commande et de facture", () => {
   assert.match(n, ORDER_NUMBER_PATTERN);
   assert.ok(n.startsWith("LMC-20261226-"));
   assert.equal(formatInvoiceNumber(2026, 42), "FAC-2026-000042");
-});
-
-test("webhooks : signature HMAC, fraîcheur et rejet de la falsification", () => {
-  const secret = "s3cret-test";
-  const body = JSON.stringify({ id: "evt_1", type: "payment.succeeded", reference: "sbx_1", amount: 5000, currency: "XOF" });
-  const now = Date.UTC(2026, 11, 26, 10, 0, 0);
-  const ts = Math.floor(now / 1000);
-  const sig = signWebhook(secret, ts, body);
-  assert.deepEqual(verifyWebhookSignature({ secret, timestamp: String(ts), signature: sig, rawBody: body, now }), { ok: true });
-  assert.equal(verifyWebhookSignature({ secret, timestamp: String(ts), signature: sig, rawBody: body.replace("5000", "1"), now }).ok, false);
-  assert.equal(verifyWebhookSignature({ secret, timestamp: String(ts - 3600), signature: sig, rawBody: body, now }).ok, false);
-  assert.equal(verifyWebhookSignature({ secret: "", timestamp: String(ts), signature: sig, rawBody: body, now }).ok, false);
-  assert.equal(verifyWebhookSignature({ secret, timestamp: String(ts), signature: "zz", rawBody: body, now }).ok, false);
-  assert.match(payloadHash(body), /^[a-f0-9]{64}$/);
-});
-
-test("paiements : états normalisés, montant et devise comparés à la commande", () => {
-  assert.equal(mapEventToStatus("payment.succeeded"), "paid");
-  assert.equal(mapEventToStatus("unknown.event"), null);
-  assert.equal(checkAmountAndCurrency({ amount: 5000, currencyCode: "XOF" }, { amount: 5000, currencyCode: "XOF" }).ok, true);
-  assert.equal(checkAmountAndCurrency({ amount: 5000, currencyCode: "XOF" }, { amount: 4999, currencyCode: "XOF" }).ok, false);
-  assert.equal(checkAmountAndCurrency({ amount: 5000, currencyCode: "XOF" }, { amount: 5000, currencyCode: "USD" }).ok, false);
-  assert.equal(canMoveAttempt("paid", "failed"), false);
-  assert.equal(canMoveAttempt("paid", "refunded"), true);
-  assert.equal(canMoveAttempt("cancelled", "paid"), true);
-  assert.equal(canMoveAttempt("cancelled", "failed"), false);
 });
 
 test("CMS : éditeur balisé vers blocs validés, aucun HTML accepté", () => {

@@ -7,7 +7,7 @@ export default async function AdminAudit() {
   await requireStaff("audit.view");
   const rows = listAudit(200);
   return (
-    <Section title="Journal d'audit" subtitle="Opérations sensibles : catalogue, stock, commandes, paiements, rôles, réglages. Les secrets sont masqués.">
+    <Section title="Journal d'audit" subtitle="Opérations sensibles : catalogue, stock, commandes, rôles, réglages. Les secrets sont masqués.">
       <DataTable head={["Date", "Auteur", "Action", "Ressource", "Détail"]}>
         {rows.map((r) => (
           <tr key={r.id} className="align-top">

@@ -15,7 +15,7 @@ export default function Home() {
       <section className="overflow-hidden rounded-3xl bg-brand-500 px-6 py-12 text-white sm:px-12">
         <p className="text-sm font-semibold uppercase tracking-wider text-gold-300">Livraison à domicile en Côte d'Ivoire</p>
         <h1 className="mt-3 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">Le marché de vos produits du quotidien, chez vous.</h1>
-        <p className="mt-4 max-w-xl text-brand-100">{intro ? blocksToText(intro.blocks) : "Produits locaux et importés, prix clairs au kilo ou au litre, paiement à la livraison ou en ligne."}</p>
+        <p className="mt-4 max-w-xl text-brand-100">{intro ? blocksToText(intro.blocks) : "Produits locaux et importés, prix clairs au kilo ou au litre, commande en quelques clics."}</p>
         <div className="mt-6 max-w-md md:hidden"><SearchBox /></div>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/catalogue" className="rounded-xl bg-gold-400 px-5 py-3 font-semibold text-ink-900 hover:bg-gold-300">Voir le catalogue</Link>

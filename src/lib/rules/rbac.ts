@@ -8,8 +8,6 @@ export const PERMISSIONS: Record<string, string> = {
   "orders.view": "Voir les commandes",
   "orders.manage": "Modifier le statut des commandes et la préparation",
   "promotions.manage": "Gérer promotions et coupons",
-  "payments.view": "Consulter les paiements",
-  "refunds.manage": "Déclencher un remboursement (action sensible)",
   "delivery.manage": "Gérer zones, méthodes, créneaux et livreurs",
   "customers.view": "Consulter les clients et réclamations",
   "cms.edit": "Modifier pages, bannières et menus (brouillons)",
@@ -30,7 +28,7 @@ export const ROLE_DEFINITIONS: { code: string; label: string; permissions: Permi
   {
     code: "admin",
     label: "Administrateur",
-    permissions: ALL_PERMISSIONS.filter((p) => p !== "roles.manage" && p !== "refunds.manage"),
+    permissions: ALL_PERMISSIONS.filter((p) => p !== "roles.manage"),
   },
   {
     code: "product_manager",
@@ -45,7 +43,7 @@ export const ROLE_DEFINITIONS: { code: string; label: string; permissions: Permi
   {
     code: "accountant",
     label: "Comptable",
-    permissions: ["dashboard.view", "payments.view", "orders.view", "reports.view", "audit.view"],
+    permissions: ["dashboard.view", "orders.view", "reports.view", "audit.view"],
   },
   {
     code: "delivery_manager",

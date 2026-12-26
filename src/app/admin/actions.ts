@@ -9,9 +9,7 @@ import { ORDER_STATUSES, type OrderStatus } from "@/lib/rules/orders";
 import { createPage, saveDraft, publishVersion, restoreVersion, unpublishPage } from "@/lib/data/cms";
 import { parseEditorText } from "@/lib/rules/cms";
 import { setZoneStatus, setMethodStatus } from "@/lib/data/delivery";
-import { setPaymentMethodEnabled } from "@/lib/data/settings";
 import { setUserRoles } from "@/lib/data/users";
-import { completeRefund } from "@/lib/data/orders";
 import { commitImportJob } from "@/lib/data/imports";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -131,16 +129,6 @@ export async function zoneStatusAction(f: FormData) {
 export async function methodStatusAction(f: FormData) {
   const user = await requireStaff("delivery.manage");
   return run("/admin/livraison", "delivery.manage", () => setMethodStatus(user.id, num(f, "methodId"), str(f, "status") === "active" ? "active" : "inactive"), "Méthode mise à jour.");
-}
-
-export async function paymentToggleAction(f: FormData) {
-  const user = await requireStaff("settings.manage");
-  return run("/admin/livraison", "settings.manage", () => setPaymentMethodEnabled(user.id, str(f, "code"), str(f, "enabled") === "1"), "Moyen de paiement mis à jour.");
-}
-
-export async function refundCompleteAction(f: FormData) {
-  const user = await requireStaff("refunds.manage");
-  return run("/admin/commandes", "refunds.manage", () => completeRefund(user.id, num(f, "refundId")), "Remboursement confirmé et journalisé.");
 }
 
 export async function userRolesAction(f: FormData) {
