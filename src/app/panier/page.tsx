@@ -5,6 +5,7 @@ import { cartOwner } from "@/lib/server/session";
 import { PageTitle, Price } from "@/components/site";
 import { CartEditor } from "@/components/CartEditor";
 import { Card } from "@/components/ui";
+import { plain } from "@/lib/server/plain";
 export const metadata: Metadata = { title: "Panier" };
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function Panier() {
         </Card>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-          <CartEditor lines={lines} />
+          <CartEditor lines={plain(lines)} />
           <aside className="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-card">
             <div className="flex justify-between"><span>Sous-total</span><Price amount={subtotal} /></div>
             <p className="text-xs text-ink-500">Frais de livraison, réduction et total exact sont recalculés à l'étape suivante, sur les prix du serveur.</p>

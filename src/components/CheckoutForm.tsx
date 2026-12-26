@@ -38,10 +38,11 @@ export function CheckoutForm(props: {
   const payload = () => ({
     checkout: { deliveryMethodCode: method?.code, zoneId, slotId: isHome ? slotId : null, couponCode: coupon || null },
     contact: { fullName: contact.fullName, email: contact.email || undefined, phone: contact.phone },
-    address: isPickup ? undefined : address,
+    address: isPickup ? undefined : { ...address, recipient: address.recipient || contact.fullName, phone: address.phone || contact.phone },
   });
 
   async function refreshQuote() {
+    if (isHome && !slotId) { setQuote(null); return; }
     setError(null);
     const res = await fetch("/api/v1/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload().checkout) });
     const data = await res.json();

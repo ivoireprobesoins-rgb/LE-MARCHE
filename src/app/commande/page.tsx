@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { availableOptions } from "@/lib/data/delivery";
 import { currentUser } from "@/lib/server/session";
 import { PageTitle } from "@/components/site";
+import { plain } from "@/lib/server/plain";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { getCartLines, resolveCart } from "@/lib/data/cart";
 import { cartOwner } from "@/lib/server/session";
@@ -22,8 +23,8 @@ export default async function Commande() {
     <div>
       <PageTitle title="Finaliser la commande" intro="Le total est recalculé par le serveur avant validation." />
       <CheckoutForm
-        zones={options.zones.map((z) => ({ id: z.id, label: z.label }))}
-        methods={options.methods}
+        zones={plain(options.zones.map((z) => ({ id: z.id, label: z.label })))}
+        methods={plain(options.methods)}
         prefill={{ fullName: user?.fullName ?? "", email: user?.email ?? "", phone: user?.phone ?? "" }}
         isLoggedIn={Boolean(user)}
       />

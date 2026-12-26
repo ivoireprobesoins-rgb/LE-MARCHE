@@ -4,6 +4,7 @@ import { getProductBySlug, relatedProducts } from "@/lib/data/catalog";
 import { Crumbs } from "@/components/ui";
 import { ProductGrid } from "@/components/site";
 import { AddToCart } from "@/components/AddToCart";
+import { plain } from "@/lib/server/plain";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,7 +29,7 @@ export default async function ProductPage({ params }: Props) {
           <p className="text-sm text-ink-500">{p.categoryName}{p.brandName ? ` · ${p.brandName}` : ""} · {p.productType === "local" ? "Produit local" : `Importé (${p.originCountry})`}</p>
           <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{p.name}</h1>
           {p.description && <p className="text-ink-700">{p.description}</p>}
-          <AddToCart variants={p.variants.filter((v) => v.status === "active")} />
+          <AddToCart variants={plain(p.variants.filter((v) => v.status === "active"))} />
           <p className="text-xs text-ink-500">Les prix sont exprimés en FCFA TTC. 1 L et 1 kg ne sont pas équivalents : comparez le prix de référence indiqué pour chaque format.</p>
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             {p.ingredients && <div><dt className="font-semibold">Composition</dt><dd className="text-ink-700">{p.ingredients}</dd></div>}

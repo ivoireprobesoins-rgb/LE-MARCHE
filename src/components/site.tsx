@@ -60,7 +60,7 @@ export function SiteFooter({ name, phone, email, address, hours }: { name: strin
         <div className="text-sm">
           <p className="font-semibold">Informations</p>
           <ul className="mt-2 space-y-1">
-            <li><Link href="/pages/mentions-legales">Mentions légales</Link></li>
+            <li><Link href="/pages/confidentialite">Confidentialité</Link></li>
             <li><Link href="/pages/cgv">Conditions générales de vente</Link></li>
             <li><Link href="/suivi">Suivre ma commande</Link></li>
             <li className="text-cream-300">{address}</li>
