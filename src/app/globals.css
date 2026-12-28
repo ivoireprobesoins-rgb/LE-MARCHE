@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Polices système (pas de chargement distant) : Plus Jakarta Sans / Fraunces si installées */
+  --font-plus-jakarta: "Plus Jakarta Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-fraunces: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-cream-100 text-ink-900 antialiased; }
+:focus-visible { @apply outline-none ring-2 ring-gold-400 ring-offset-2; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
